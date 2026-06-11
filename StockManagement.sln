@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StockManagement.Shared", "StockManagement.Shared\StockManagement.Shared.csproj", "{A7039ACB-E583-4A3D-84DC-8951EEC555F6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StockManagement.Api", "StockManagement.Api\StockManagement.Api.csproj", "{A1FA5CB0-258C-4ED3-A40B-D714999B8DB8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StockManagement.Client", "StockManagement.Client\StockManagement.Client.csproj", "{03566FDF-30F5-413A-BB33-A22D0108173D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A7039ACB-E583-4A3D-84DC-8951EEC555F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A7039ACB-E583-4A3D-84DC-8951EEC555F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A7039ACB-E583-4A3D-84DC-8951EEC555F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A7039ACB-E583-4A3D-84DC-8951EEC555F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1FA5CB0-258C-4ED3-A40B-D714999B8DB8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1FA5CB0-258C-4ED3-A40B-D714999B8DB8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1FA5CB0-258C-4ED3-A40B-D714999B8DB8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1FA5CB0-258C-4ED3-A40B-D714999B8DB8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{03566FDF-30F5-413A-BB33-A22D0108173D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03566FDF-30F5-413A-BB33-A22D0108173D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03566FDF-30F5-413A-BB33-A22D0108173D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03566FDF-30F5-413A-BB33-A22D0108173D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

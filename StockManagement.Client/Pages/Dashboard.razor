@@ -1,0 +1,91 @@
+@page "/dashboard"
+@page "/"
+@attribute [Authorize]
+@inject StockManagement.Client.Services.ApiService ApiService
+
+<PageTitle>Dashboard</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Dashboard</MudText>
+
+@if (loading)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex flex-column align-center justify-center">
+                <MudText Typo="Typo.h6">Total Products</MudText>
+                <MudText Typo="Typo.h3">@totalProducts</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex flex-column align-center justify-center">
+                <MudText Typo="Typo.h6">Total Categories</MudText>
+                <MudText Typo="Typo.h3">@totalCategories</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex flex-column align-center justify-center">
+                <MudText Typo="Typo.h6">Low Stock</MudText>
+                <MudText Typo="Typo.h3" Color="Color.Warning">@lowStockCount</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex flex-column align-center justify-center">
+                <MudText Typo="Typo.h6">Out of Stock</MudText>
+                <MudText Typo="Typo.h3" Color="Color.Error">@outOfStockCount</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h5" Class="mt-8 mb-4">Low Stock Alerts</MudText>
+    @if (lowStockProducts.Any())
+    {
+        <MudTable Items="@lowStockProducts" Hover="true" Elevation="2">
+            <HeaderContent>
+                <MudTh>Name</MudTh>
+                <MudTh>SKU</MudTh>
+                <MudTh>Category</MudTh>
+                <MudTh>Quantity</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Name">@context.Name</MudTd>
+                <MudTd DataLabel="SKU">@context.SKU</MudTd>
+                <MudTd DataLabel="Category">@context.Category?.Name</MudTd>
+                <MudTd DataLabel="Quantity">
+                    <MudChip T="string" Color="@(context.Quantity == 0 ? Color.Error : Color.Warning)">@context.Quantity</MudChip>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Success">All products are adequately stocked.</MudAlert>
+    }
+}
+
+@code {
+    private bool loading = true;
+    private int totalProducts;
+    private int totalCategories;
+    private int lowStockCount;
+    private int outOfStockCount;
+    private List<StockManagement.Shared.Models.Product> lowStockProducts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var products = await ApiService.GetProductsAsync();
+        var categories = await ApiService.GetCategoriesAsync();
+
+        totalProducts = products.Count;
+        totalCategories = categories.Count;
+        
+        lowStockProducts = products.Where(p => p.Quantity < 10).OrderBy(p => p.Quantity).ToList();
+        lowStockCount = products.Count(p => p.Quantity < 10 && p.Quantity > 0);
+        outOfStockCount = products.Count(p => p.Quantity == 0);
+
+        loading = false;
+    }
+}

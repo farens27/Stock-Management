@@ -1,0 +1,11 @@
+D:\Pentest\StockManagement\StockManagement.Shared\bin\Debug\net8.0\StockManagement.Shared.deps.json
+D:\Pentest\StockManagement\StockManagement.Shared\bin\Debug\net8.0\StockManagement.Shared.dll
+D:\Pentest\StockManagement\StockManagement.Shared\bin\Debug\net8.0\StockManagement.Shared.pdb
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\StockManagement.Shared.GeneratedMSBuildEditorConfig.editorconfig
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\StockManagement.Shared.AssemblyInfoInputs.cache
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\StockManagement.Shared.AssemblyInfo.cs
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\StockManagement.Shared.csproj.CoreCompileInputs.cache
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\StockManagement.Shared.dll
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\refint\StockManagement.Shared.dll
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\StockManagement.Shared.pdb
+D:\Pentest\StockManagement\StockManagement.Shared\obj\Debug\net8.0\ref\StockManagement.Shared.dll

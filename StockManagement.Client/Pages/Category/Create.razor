@@ -1,0 +1,45 @@
+@page "/categories/new"
+@attribute [Authorize]
+@inject StockManagement.Client.Services.ApiService ApiService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<PageTitle>Add Category</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Add Category</MudText>
+
+<MudPaper Elevation="2" Class="pa-4" MaxWidth="600px">
+    <EditForm Model="@category" OnValidSubmit="SaveCategory">
+        <DataAnnotationsValidator />
+        
+        <MudTextField @bind-Value="category.Name" Label="Name" Required="true" RequiredError="Name is required" Class="mb-3" />
+        <MudTextField @bind-Value="category.Description" Label="Description" Lines="3" Class="mb-3" />
+        
+        <div class="d-flex mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit">Save</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Secondary" Class="ml-2" OnClick="Cancel">Cancel</MudButton>
+        </div>
+    </EditForm>
+</MudPaper>
+
+@code {
+    private StockManagement.Shared.Models.Category category = new();
+
+    private async Task SaveCategory()
+    {
+        if (category.Name?.Length < 3)
+        {
+            Snackbar.Add("Name must be at least 3 characters", Severity.Error);
+            return;
+        }
+
+        await ApiService.CreateCategoryAsync(category);
+        Snackbar.Add("Category created", Severity.Success);
+        NavigationManager.NavigateTo("/categories");
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/categories");
+    }
+}

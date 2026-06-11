@@ -1,0 +1,92 @@
+@page "/categories"
+@attribute [Authorize]
+@inject StockManagement.Client.Services.ApiService ApiService
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Categories</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-4">
+    <MudText Typo="Typo.h4">Categories</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="CreateNew">Add Category</MudButton>
+</div>
+
+<MudTable Items="@categories" Hover="true" Elevation="2" Loading="@loading" Filter="new Func<StockManagement.Shared.Models.Category,bool>(FilterFunc1)">
+    <ToolBarContent>
+        <MudSpacer />
+        <MudTextField @bind-Value="searchString" Placeholder="Search by name" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>ID</MudTh>
+        <MudTh>Name</MudTh>
+        <MudTh>Description</MudTh>
+        <MudTh>Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="ID">@context.Id</MudTd>
+        <MudTd DataLabel="Name">@context.Name</MudTd>
+        <MudTd DataLabel="Description">@context.Description</MudTd>
+        <MudTd DataLabel="Actions">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="@(() => EditCategory(context.Id))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteCategory(context))" />
+        </MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager />
+    </PagerContent>
+</MudTable>
+
+@code {
+    private List<StockManagement.Shared.Models.Category> categories = new();
+    private bool loading = true;
+    private string searchString = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        loading = true;
+        categories = await ApiService.GetCategoriesAsync();
+        loading = false;
+    }
+
+    private bool FilterFunc1(StockManagement.Shared.Models.Category element) => FilterFunc(element, searchString);
+
+    private bool FilterFunc(StockManagement.Shared.Models.Category element, string searchString)
+    {
+        if (string.IsNullOrWhiteSpace(searchString))
+            return true;
+        if (element.Name.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return false;
+    }
+
+    private void CreateNew()
+    {
+        NavigationManager.NavigateTo("/categories/new");
+    }
+
+    private void EditCategory(int id)
+    {
+        NavigationManager.NavigateTo($"/categories/edit/{id}");
+    }
+
+    private async Task DeleteCategory(StockManagement.Shared.Models.Category category)
+    {
+        bool? result = await DialogService.ShowMessageBoxAsync(
+            "Delete Category",
+            $"Are you sure you want to delete {category.Name}?",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (result == true)
+        {
+            await ApiService.DeleteCategoryAsync(category.Id);
+            Snackbar.Add("Category deleted", Severity.Success);
+            await LoadData();
+        }
+    }
+}

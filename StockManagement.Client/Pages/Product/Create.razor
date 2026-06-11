@@ -1,0 +1,80 @@
+@page "/products/new"
+@attribute [Authorize]
+@inject StockManagement.Client.Services.ApiService ApiService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<PageTitle>Add Product</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Add Product</MudText>
+
+@if (loading)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+}
+else
+{
+    <MudPaper Elevation="2" Class="pa-4" MaxWidth="600px">
+        <EditForm Model="@product" OnValidSubmit="SaveProduct">
+            <DataAnnotationsValidator />
+            
+            <MudTextField @bind-Value="product.Name" Label="Name" Required="true" Class="mb-3" />
+            <MudTextField @bind-Value="product.SKU" Label="SKU" Required="true" Class="mb-3" />
+            
+            <MudSelect T="int" @bind-Value="product.CategoryId" Label="Category" Required="true" Class="mb-3">
+                @foreach (var cat in categories)
+                {
+                    <MudSelectItem T="int" Value="@cat.Id">@cat.Name</MudSelectItem>
+                }
+            </MudSelect>
+            
+            <MudNumericField @bind-Value="product.Price" Label="Price" Required="true" Min="0.01M" Class="mb-3" />
+            <MudNumericField @bind-Value="product.Quantity" Label="Quantity" Required="true" Min="0" Class="mb-3" />
+            
+            <div class="d-flex mt-4">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit">Save</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Secondary" Class="ml-2" OnClick="Cancel">Cancel</MudButton>
+            </div>
+        </EditForm>
+    </MudPaper>
+}
+
+@code {
+    private StockManagement.Shared.Models.Product product = new();
+    private List<StockManagement.Shared.Models.Category> categories = new();
+    private bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await ApiService.GetCategoriesAsync();
+        if (categories.Any())
+        {
+            product.CategoryId = categories.First().Id;
+        }
+        loading = false;
+    }
+
+    private async Task SaveProduct()
+    {
+        if (product.Price <= 0)
+        {
+            Snackbar.Add("Price must be greater than 0", Severity.Error);
+            return;
+        }
+
+        if (product.Quantity < 0)
+        {
+            Snackbar.Add("Quantity cannot be negative", Severity.Error);
+            return;
+        }
+
+        await ApiService.CreateProductAsync(product);
+        Snackbar.Add("Product created", Severity.Success);
+        NavigationManager.NavigateTo("/products");
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/products");
+    }
+}

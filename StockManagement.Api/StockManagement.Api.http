@@ -1,0 +1,6 @@
+@StockManagement.Api_HostAddress = http://localhost:5086
+
+GET {{StockManagement.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

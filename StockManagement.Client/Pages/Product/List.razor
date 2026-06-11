@@ -1,0 +1,146 @@
+@page "/products"
+@attribute [Authorize]
+@inject StockManagement.Client.Services.ApiService ApiService
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Inventory</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-4">
+    <MudText Typo="Typo.h4">Inventory (Products)</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="CreateNew">Add Product</MudButton>
+</div>
+
+<MudTable Items="@products" Hover="true" Elevation="2" Loading="@loading" Filter="new Func<StockManagement.Shared.Models.Product,bool>(FilterFunc1)">
+    <ToolBarContent>
+        <MudSelect T="int?" ValueChanged="OnCategoryChanged" Label="Filter by Category" Clearable="true" Class="mr-4">
+            @foreach (var cat in categories)
+            {
+                <MudSelectItem T="int?" Value="@cat.Id">@cat.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSpacer />
+        <MudTextField @bind-Value="searchString" Placeholder="Search by name/SKU" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh><MudTableSortLabel SortBy="new Func<StockManagement.Shared.Models.Product, object>(x=>x.Name)">Name</MudTableSortLabel></MudTh>
+        <MudTh>SKU</MudTh>
+        <MudTh>Category</MudTh>
+        <MudTh>Price</MudTh>
+        <MudTh><MudTableSortLabel SortBy="new Func<StockManagement.Shared.Models.Product, object>(x=>x.Quantity)">Quantity</MudTableSortLabel></MudTh>
+        <MudTh>Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Name">@context.Name</MudTd>
+        <MudTd DataLabel="SKU">@context.SKU</MudTd>
+        <MudTd DataLabel="Category">@context.Category?.Name</MudTd>
+        <MudTd DataLabel="Price">@context.Price.ToString("C")</MudTd>
+        <MudTd DataLabel="Quantity">
+            <MudChip T="string" Color="@(context.Quantity == 0 ? Color.Error : (context.Quantity < 10 ? Color.Warning : Color.Success))">@context.Quantity</MudChip>
+        </MudTd>
+        <MudTd DataLabel="Actions">
+            <MudIconButton Icon="@Icons.Material.Filled.AddCircle" Color="Color.Success" OnClick="@(() => AdjustStock(context, 1))" Size="Size.Small" />
+            <MudIconButton Icon="@Icons.Material.Filled.RemoveCircle" Color="Color.Warning" OnClick="@(() => AdjustStock(context, -1))" Size="Size.Small" />
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="@(() => EditProduct(context.Id))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteProduct(context))" />
+        </MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager />
+    </PagerContent>
+</MudTable>
+
+@code {
+    private List<StockManagement.Shared.Models.Product> allProducts = new();
+    private List<StockManagement.Shared.Models.Product> products = new();
+    private List<StockManagement.Shared.Models.Category> categories = new();
+    private bool loading = true;
+    private string searchString = "";
+    private int? selectedCategoryId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        loading = true;
+        allProducts = await ApiService.GetProductsAsync();
+        categories = await ApiService.GetCategoriesAsync();
+        ApplyFilter();
+        loading = false;
+    }
+
+    private void ApplyFilter()
+    {
+        products = selectedCategoryId.HasValue 
+            ? allProducts.Where(p => p.CategoryId == selectedCategoryId.Value).ToList() 
+            : allProducts.ToList();
+    }
+
+    private void OnCategoryChanged(int? categoryId)
+    {
+        selectedCategoryId = categoryId;
+        ApplyFilter();
+    }
+
+    private bool FilterFunc1(StockManagement.Shared.Models.Product element) => FilterFunc(element, searchString);
+
+    private bool FilterFunc(StockManagement.Shared.Models.Product element, string searchString)
+    {
+        if (string.IsNullOrWhiteSpace(searchString))
+            return true;
+        if (element.Name.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (element.SKU.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return false;
+    }
+
+    private void CreateNew()
+    {
+        NavigationManager.NavigateTo("/products/new");
+    }
+
+    private void EditProduct(int id)
+    {
+        NavigationManager.NavigateTo($"/products/edit/{id}");
+    }
+
+    private async Task AdjustStock(StockManagement.Shared.Models.Product product, int adjustment)
+    {
+        if (product.Quantity + adjustment < 0)
+        {
+            Snackbar.Add("Quantity cannot be negative", Severity.Error);
+            return;
+        }
+
+        // Must preserve category before update so we don't send null category or complex object if EF struggles.
+        // Actually API ignores nested object update if properly configured, but let's just update the quantity.
+        var tempCat = product.Category;
+        product.Category = null; 
+        product.Quantity += adjustment;
+        
+        await ApiService.UpdateProductAsync(product.Id, product);
+        product.Category = tempCat;
+        
+        Snackbar.Add("Stock updated", Severity.Success);
+    }
+
+    private async Task DeleteProduct(StockManagement.Shared.Models.Product product)
+    {
+        bool? result = await DialogService.ShowMessageBoxAsync(
+            "Delete Product",
+            $"Are you sure you want to delete {product.Name}?",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (result == true)
+        {
+            await ApiService.DeleteProductAsync(product.Id);
+            Snackbar.Add("Product deleted", Severity.Success);
+            await LoadData();
+        }
+    }
+}

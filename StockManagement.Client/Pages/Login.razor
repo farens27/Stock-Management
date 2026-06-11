@@ -1,0 +1,51 @@
+@page "/login"
+@using StockManagement.Shared.DTOs
+@inject StockManagement.Client.Services.AuthService AuthService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<PageTitle>Login</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-16">
+    <MudCard Elevation="3">
+        <MudCardHeader>
+            <CardHeaderContent>
+                <MudText Typo="Typo.h5" Align="Align.Center">Stock Management Login</MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+        <MudCardContent>
+            <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+                
+                <MudTextField @bind-Value="loginModel.Username" Label="Username" Required="true" RequiredError="Username is required!" />
+                <MudTextField @bind-Value="loginModel.Password" Label="Password" InputType="InputType.Password" Required="true" RequiredError="Password is required!" />
+                
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" FullWidth="true">Login</MudButton>
+            </EditForm>
+            
+            @if (showError)
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-3">Invalid username or password.</MudAlert>
+            }
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
+
+@code {
+    private LoginRequest loginModel = new LoginRequest();
+    private bool showError = false;
+
+    private async Task HandleLogin()
+    {
+        showError = false;
+        var success = await AuthService.Login(loginModel);
+        if (success)
+        {
+            NavigationManager.NavigateTo("/dashboard");
+        }
+        else
+        {
+            showError = true;
+        }
+    }
+}
