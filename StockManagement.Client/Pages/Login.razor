@@ -18,7 +18,14 @@
                 <DataAnnotationsValidator />
                 
                 <MudTextField @bind-Value="loginModel.Username" Label="Username" Required="true" RequiredError="Username is required!" />
-                <MudTextField @bind-Value="loginModel.Password" Label="Password" InputType="InputType.Password" Required="true" RequiredError="Password is required!" />
+                <MudTextField @bind-Value="loginModel.Password" 
+                              Label="Password" 
+                              InputType="@PasswordInputType" 
+                              Adornment="Adornment.End" 
+                              AdornmentIcon="@PasswordInputIcon" 
+                              OnAdornmentClick="TogglePasswordVisibility"
+                              Required="true" 
+                              RequiredError="Password is required!" />
                 
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" FullWidth="true">Login</MudButton>
             </EditForm>
@@ -34,6 +41,15 @@
 @code {
     private LoginRequest loginModel = new LoginRequest();
     private bool showError = false;
+    private bool isPasswordVisible = false;
+
+    private InputType PasswordInputType => isPasswordVisible ? InputType.Text : InputType.Password;
+    private string PasswordInputIcon => isPasswordVisible ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff;
+
+    private void TogglePasswordVisibility()
+    {
+        isPasswordVisible = !isPasswordVisible;
+    }
 
     private async Task HandleLogin()
     {

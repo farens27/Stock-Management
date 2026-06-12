@@ -42,7 +42,13 @@ public class AuthService : AuthenticationStateProvider
             if (result != null)
             {
                 await _localStorage.SetItemAsync(TokenKey, result.Token);
-                NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+                
+                // Set the header immediately to avoid any asynchronous race conditions
+                _httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", result.Token);
+                
+                NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(
+                    new ClaimsPrincipal(new ClaimsIdentity(ParseClaimsFromJwt(result.Token), "jwt"))
+                )));
                 return true;
             }
         }
@@ -53,7 +59,10 @@ public class AuthService : AuthenticationStateProvider
     {
         await _localStorage.RemoveItemAsync(TokenKey);
         _httpClient.DefaultRequestHeaders.Authorization = null;
-        NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+        
+        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(
+            new ClaimsPrincipal(new ClaimsIdentity())
+        )));
     }
 
     private IEnumerable<Claim> ParseClaimsFromJwt(string jwt)
@@ -65,29 +74,47 @@ public class AuthService : AuthenticationStateProvider
 
         if (keyValuePairs != null)
         {
-            keyValuePairs.TryGetValue(ClaimTypes.Role, out object? roles);
-
-            if (roles != null)
+            // Extract and map roles to standard ClaimTypes.Role
+            if (keyValuePairs.TryGetValue("role", out object? roleObj) || keyValuePairs.TryGetValue("roles", out roleObj) || keyValuePairs.TryGetValue(ClaimTypes.Role, out roleObj))
             {
-                if (roles.ToString()!.Trim().StartsWith("["))
+                if (roleObj != null)
                 {
-                    var parsedRoles = JsonSerializer.Deserialize<string[]>(roles.ToString()!);
-                    if (parsedRoles != null)
+                    var roleStr = roleObj.ToString()!.Trim();
+                    if (roleStr.StartsWith("["))
                     {
-                        foreach (var parsedRole in parsedRoles)
+                        var parsedRoles = JsonSerializer.Deserialize<string[]>(roleStr);
+                        if (parsedRoles != null)
                         {
-                            claims.Add(new Claim(ClaimTypes.Role, parsedRole));
+                            foreach (var parsedRole in parsedRoles)
+                            {
+                                claims.Add(new Claim(ClaimTypes.Role, parsedRole));
+                            }
                         }
                     }
+                    else
+                    {
+                        claims.Add(new Claim(ClaimTypes.Role, roleStr));
+                    }
                 }
-                else
-                {
-                    claims.Add(new Claim(ClaimTypes.Role, roles.ToString()!));
-                }
-
+                keyValuePairs.Remove("role");
+                keyValuePairs.Remove("roles");
                 keyValuePairs.Remove(ClaimTypes.Role);
             }
 
+            // Extract and map name/subject to standard ClaimTypes.Name
+            if (keyValuePairs.TryGetValue("unique_name", out object? nameObj) || keyValuePairs.TryGetValue("sub", out nameObj) || keyValuePairs.TryGetValue("name", out nameObj) || keyValuePairs.TryGetValue(ClaimTypes.Name, out nameObj))
+            {
+                if (nameObj != null)
+                {
+                    claims.Add(new Claim(ClaimTypes.Name, nameObj.ToString()!));
+                }
+                keyValuePairs.Remove("unique_name");
+                keyValuePairs.Remove("sub");
+                keyValuePairs.Remove("name");
+                keyValuePairs.Remove(ClaimTypes.Name);
+            }
+
+            // Add remaining claims
             claims.AddRange(keyValuePairs.Select(kvp => new Claim(kvp.Key, kvp.Value.ToString()!)));
         }
 
