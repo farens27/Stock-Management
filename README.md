@@ -87,6 +87,30 @@ To log in and manage the application out of the box, use the following default a
 
 ---
 
+## 🗄️ Database Setup (Neon DB)
+
+The system is configured to work out-of-the-box with **Neon DB** (Serverless PostgreSQL). Follow these steps to set up your database instance:
+
+1. **Sign Up & Create Project:**
+   - Go to [Neon.tech](https://neon.tech/) and sign up.
+   - Create a new project (e.g., named `StockManagement`).
+   - Select your preferred region (e.g., `Singapore (ap-southeast-1)`).
+
+2. **Retrieve Connection String:**
+   - On the Neon console homepage, look at the **Connection Details** card.
+   - Select the connection string type (e.g., **PostgreSQL** or **ADO.NET**).
+   - Copy the string. It will look similar to this:
+     ```text
+     Host=ep-solitary-mouse-aoe91p2g-pooler.c-2.ap-southeast-1.aws.neon.tech;Database=neondb;Username=neondb_owner;Password=your-password;SslMode=Require
+     ```
+
+3. **Zero-Configuration Initialization:**
+   - You do **not** need to manually execute any SQL scripts or run migrations on the Neon console.
+   - On startup, the backend automatically runs `context.Database.EnsureCreated()`.
+   - This automatically creates the schema on your Neon DB, creates all tables (`Categories`, `Products`), seeds initial data, and aligns the PostgreSQL sequences automatically.
+
+---
+
 ## 🚢 Deployment Guide (Railway)
 
 This repository is optimized for zero-config deployment on **Railway**. The `Dockerfile` at the root automatically builds the Blazor Client and copies the static files to the API's `wwwroot` folder so everything is hosted in a single, lightweight container.
