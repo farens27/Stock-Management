@@ -9,8 +9,14 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// Read the API Base URL from appsettings.json (Development or Production)
-var apiBaseUrl = builder.Configuration["ApiBaseUrl"] ?? "https://localhost:7087/";
+// Read the API Base URL from appsettings.json, falling back to current domain if empty/placeholder
+var apiBaseUrl = builder.Configuration["ApiBaseUrl"];
+if (string.IsNullOrWhiteSpace(apiBaseUrl) || 
+    apiBaseUrl.Contains("YOUR_RENDER_APP_URL") || 
+    (!builder.HostEnvironment.IsDevelopment() && apiBaseUrl.Contains("localhost")))
+{
+    apiBaseUrl = builder.HostEnvironment.BaseAddress;
+}
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
 
 builder.Services.AddMudServices();

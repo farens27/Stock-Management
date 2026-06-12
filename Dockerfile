@@ -6,6 +6,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY ["StockManagement.Api/StockManagement.Api.csproj", "StockManagement.Api/"]
+COPY ["StockManagement.Client/StockManagement.Client.csproj", "StockManagement.Client/"]
 COPY ["StockManagement.Shared/StockManagement.Shared.csproj", "StockManagement.Shared/"]
 RUN dotnet restore "StockManagement.Api/StockManagement.Api.csproj"
 COPY . .

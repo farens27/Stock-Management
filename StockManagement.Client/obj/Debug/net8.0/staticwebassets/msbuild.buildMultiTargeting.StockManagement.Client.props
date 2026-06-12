@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\StockManagement.Client.props" />
-</Project>

@@ -79,16 +79,38 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     context.Database.EnsureCreated();
+    
+    // Reset database identity sequences for PostgreSQL if using EF Core seed data with explicit IDs
+    if (context.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw(@"
+                SELECT setval(pg_get_serial_sequence('""Categories""', 'Id'), COALESCE(MAX(""Id""), 0) + 1, false) FROM ""Categories"";
+                SELECT setval(pg_get_serial_sequence('""Products""', 'Id'), COALESCE(MAX(""Id""), 0) + 1, false) FROM ""Products"";
+            ");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error resetting database sequences: {ex.Message}");
+        }
+    }
 }
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Stock Management API v1");
+});
 
 app.UseHttpsRedirection();
+
+// Enable Blazor WebAssembly client hosting and static files serving
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles();
+
+app.UseRouting();
 
 app.UseCors("AllowBlazorClient");
 
@@ -96,5 +118,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapFallbackToFile("index.html");
 
 app.Run();
