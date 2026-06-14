@@ -22,14 +22,48 @@ public class AuthService : AuthenticationStateProvider
     {
         var token = await _localStorage.GetItemAsync(TokenKey);
 
-        if (string.IsNullOrWhiteSpace(token))
+        if (string.IsNullOrWhiteSpace(token) || IsTokenExpired(token))
         {
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                await _localStorage.RemoveItemAsync(TokenKey);
+                _httpClient.DefaultRequestHeaders.Authorization = null;
+            }
             return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
         }
 
         _httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
         return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(ParseClaimsFromJwt(token), "jwt")));
+    }
+
+    private bool IsTokenExpired(string token)
+    {
+        try
+        {
+            var payload = token.Split('.')[1];
+            var jsonBytes = ParseBase64WithoutPadding(payload);
+            var keyValuePairs = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonBytes);
+            
+            if (keyValuePairs != null && keyValuePairs.TryGetValue("exp", out object? expObj))
+            {
+                if (expObj != null)
+                {
+                    var expStr = expObj.ToString();
+                    if (long.TryParse(expStr, out long expSeconds))
+                    {
+                        var expirationTime = DateTimeOffset.FromUnixTimeSeconds(expSeconds).UtcDateTime;
+                        // Expired if current UTC time is past expiration (with 5 seconds buffer)
+                        return expirationTime.AddSeconds(-5) < DateTime.UtcNow;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            return true; // If parsing fails, treat it as expired/invalid
+        }
+        return false;
     }
 
     public async Task<bool> Login(LoginRequest request)
